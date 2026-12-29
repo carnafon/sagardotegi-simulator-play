@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sagardotegi Simulator · v2.0.0</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23241d17'/%3E%3Ccircle cx='32' cy='36' r='18' fill='%23e2a23b'/%3E%3Cpath d='M32 10c6 0 11 4 11 9-6 1-11-3-11-9z' fill='%232d6a45'/%3E%3C/svg%3E">
+  <title>Sagardotegi Simulator · v2.0.1</title>
   <style>
     :root {
       --bg-deep: #15120f;
@@ -160,7 +161,7 @@
     <div class="header">
       <div class="brand">
         <h1>Sagardotegi Simulator</h1>
-        <span class="badge">v2.0.0 · WEB PLAYABLE</span>
+        <span class="badge">v2.0.1 · WEB PLAYABLE</span>
       </div>
       <button id="fullscreen-btn" class="btn-full" type="button">PANTALLA COMPLETA</button>
     </div>
@@ -181,6 +182,38 @@
     </div>
   </div>
 
+  <script>
+    // Prevent modern Chromium/Edge/Firefox Pointer Lock 1.25s post-Escape cooldown SecurityError
+    // from surfacing as an unhandled Promise rejection inside Unity's WebGL.loader.js error handler.
+    (function () {
+      if (typeof Element !== "undefined" && Element.prototype && Element.prototype.requestPointerLock) {
+        var origReqLock = Element.prototype.requestPointerLock;
+        Element.prototype.requestPointerLock = function () {
+          try {
+            var res = origReqLock.apply(this, arguments);
+            if (res && typeof res.catch === "function") {
+              return res.catch(function (err) {
+                if (err && (err.name === "SecurityError" || err.name === "NotAllowedError" || err.name === "WrongDocumentError")) {
+                  return;
+                }
+                throw err;
+              });
+            }
+            return res;
+          } catch (e) {
+            return undefined;
+          }
+        };
+      }
+      window.addEventListener("unhandledrejection", function (ev) {
+        var reason = ev && ev.reason;
+        var msg = reason ? String(reason.message || reason) : "";
+        if ((reason && reason.name === "SecurityError") || msg.indexOf("Pointer lock") !== -1) {
+          ev.preventDefault();
+        }
+      });
+    })();
+  </script>
   <script src="Build/WebGL.loader.js"></script>
   <script>
     (function () {
@@ -203,7 +236,8 @@
         streamingAssetsUrl: "StreamingAssets",
         companyName: "Sagardotegi Studio",
         productName: "Sagardotegi Simulator",
-        productVersion: "2.0.0",
+        productVersion: "2.0.1",
+        autoSyncPersistentDataPath: true,
         devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
         showBanner: function (msg, type) {
           if (type === "error") showError(msg);
